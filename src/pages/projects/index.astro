@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+<BaseLayout title="项目展示" description="Lin 的项目案例与技术实践。">
+  <section class="container page-hero">
+    <p class="eyebrow">项目展示</p>
+    <h1>从想法到可用产品。</h1>
+    <p>这里记录了一些产品、界面和开源实践。每个项目都包含背景、技术选择和体验链接。</p>
+  </section>
+  <section class="container section" style="padding-top: 1.5rem">
+    <div class="grid project-grid">{projects.map((project) => <ProjectCard project={project} />)}</div>
+  </section>
+</BaseLayout>

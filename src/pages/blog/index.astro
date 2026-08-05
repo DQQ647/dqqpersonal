@@ -1,0 +1,18 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogCard from '../../components/BlogCard.astro';
+const posts = (await getCollection('blog'))
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<BaseLayout title="博客" description="关于前端、产品和工作方法的文章。">
+  <section class="container page-hero">
+    <p class="eyebrow">博客文章</p>
+    <h1>记录构建过程中的思考。</h1>
+    <p>关于前端工程、产品体验、效率工具和持续学习的随笔。</p>
+  </section>
+  <section class="container section" style="padding-top: 1.5rem">
+    <div class="grid post-grid">{posts.map((post) => <BlogCard post={post} />)}</div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="关于我" description="了解 Lin 的工作方式、专长与技术栈。">
+  <section class="container page-hero">
+    <p class="eyebrow">关于我</p>
+    <h1>用技术解决真实的问题。</h1>
+    <p>我是一名专注于前端和产品体验的开发者，喜欢把复杂的需求梳理成简洁、可靠、易维护的界面与服务。</p>
+  </section>
+  <section class="container about-grid">
+    <div class="prose">
+      <h2>工作方式</h2>
+      <p>我相信好的产品始于对问题的理解。因此，在动手前会先厘清目标、用户和约束，再用合适的技术做出清晰的解决方案。</p>
+      <p>我重视细节，也重视长期维护：语义化结构、可访问性、性能与简单直接的代码，都是交付的一部分。</p>
+      <h2>当前关注</h2>
+      <p>静态站点、设计系统、Web 性能和 AI 辅助工作流。如果你正在构建一款有明确价值的产品，欢迎交流。</p>
+    </div>
+    <aside>
+      <p class="eyebrow">能力与工具</p>
+      <h2>技术栈</h2>
+      <ul class="stack-list">
+        {['Astro / React', 'TypeScript', 'HTML / CSS', 'Node.js', 'Git / GitHub', 'Figma', '性能优化', '无障碍访问'].map((item) => <li>{item}</li>)}
+      </ul>
+    </aside>
+  </section>
+</BaseLayout>
