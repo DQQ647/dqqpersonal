@@ -1,0 +1,20 @@
+---
+import BaseLayout from './BaseLayout.astro';
+const { project } = Astro.props;
+---
+<BaseLayout title={project.data.title} description={project.data.summary}>
+  <article class="container project-detail">
+    <header class="page-hero">
+      <p class="eyebrow">项目案例</p>
+      <h1>{project.data.title}</h1>
+      <p>{project.data.summary}</p>
+      <ul class="tags">{project.data.technologies.map((item) => <li class="tag">{item}</li>)}</ul>
+      <div class="button-row project-actions">
+        {project.data.github && <a class="button secondary" href={project.data.github} target="_blank" rel="noreferrer">GitHub 仓库</a>}
+        {project.data.demo && <a class="button" href={project.data.demo} target="_blank" rel="noreferrer">在线体验</a>}
+      </div>
+    </header>
+    <img class="project-detail-image" src={project.data.image} alt={`${project.data.title} 项目截图`} />
+    <div class="prose"><slot /></div>
+  </article>
+</BaseLayout>
