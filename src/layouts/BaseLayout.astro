@@ -4,7 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
 interface Props { title: string; description?: string; }
-const { title, description = 'Lin 的个人网站，记录项目、文章与思考。' } = Astro.props;
+const { title, description = '技术问题与经验分享。' } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -15,7 +15,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f7f9fc" />
     <link rel="canonical" href={canonicalUrl} />
-    <title>{title} | Lin</title>
+    <title>{title}</title>
   </head>
   <body>
     <Header />

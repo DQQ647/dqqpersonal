@@ -3,17 +3,17 @@ const { pathname } = Astro.url;
 const links = [
   { href: '/', label: '发现' },
   { href: '/#questions', label: '问题库' },
-  { href: '/#ask', label: '我要提问' },
+  { href: '/ask', label: '我要提问' },
 ];
 ---
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="site-header">
   <nav class="container nav" aria-label="主导航">
-    <a class="brand" href="/" aria-label="思源首页"><span class="brand-orbit">◉</span>思源<span class="brand-sub">/ Siyuan</span></a>
+    <a class="brand" href="/" aria-label="首页"><span class="brand-orbit">◉</span></a>
     <ul class="nav-links">
       {links.map((link) => <li><a href={link.href} aria-current={pathname === link.href ? 'page' : undefined}>{link.label}</a></li>)}
     </ul>
-    <div class="nav-actions"><button class="theme-toggle" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">◐</button><a class="nav-ask" href="/#ask">提问 <span>＋</span></a></div>
+    <div class="nav-actions"><button class="theme-toggle" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">◐</button><a class="nav-ask" href="/ask">提问 <span>＋</span></a></div>
   </nav>
 </header>
 <script is:inline>

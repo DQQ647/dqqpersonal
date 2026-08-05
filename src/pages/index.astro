@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-<BaseLayout title="思源 · 技术问答社区" description="面向代码、人工智能与数据库的中文技术问答社区。">
+<BaseLayout title="技术问答社区" description="面向代码、人工智能与数据库的中文技术问答社区。">
   <section class="qa-hero">
     <div class="container qa-hero-inner">
       <div class="hero-copy-wrap">
@@ -9,7 +9,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <h1>把每一个好问题，<br /><span>变成下一次突破。</span></h1>
         <p class="hero-copy">一个关于代码、人工智能和数据库的技术问答空间。提出你的困惑，也分享你已经走过的路。</p>
         <div class="hero-actions">
-          <button class="button ask-button" type="button" data-scroll-to="ask">提出问题 <span>→</span></button>
+          <a class="button ask-button" href="/ask">提出问题 <span>→</span></a>
           <a class="quiet-link" href="#questions">浏览讨论 <span>↓</span></a>
         </div>
         <div class="community-stats" aria-label="社区数据">
@@ -59,25 +59,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="member"><div class="avatar avatar-violet">Y</div><div><strong>Yun Chen</strong><span>AI 工程师</span></div><b>+862</b></div>
           <div class="member"><div class="avatar avatar-blue">K</div><div><strong>Kevin Zhang</strong><span>后端开发者</span></div><b>+714</b></div>
           <div class="member"><div class="avatar avatar-orange">M</div><div><strong>Mei Lin</strong><span>数据架构师</span></div><b>+583</b></div>
-          <button class="side-link" type="button" data-scroll-to="ask">加入讨论 <span>→</span></button>
+          <a class="side-link" href="/ask">加入讨论 <span>→</span></a>
         </div>
         <div class="side-card guide-card">
           <span class="guide-icon">✦</span><h3>让问题更容易被回答</h3><p>补充你的技术背景、尝试过程和预期结果，会获得更有价值的交流。</p>
           <a href="#ask">提问指南 →</a>
         </div>
       </aside>
-    </div>
-  </section>
-
-  <section class="ask-section" id="ask">
-    <div class="container ask-layout">
-      <div><p class="eyebrow">START A CONVERSATION</p><h2>此刻的困惑，<br />也许正是别人的答案。</h2><p>写下你的问题，给知识一个相遇的机会。</p></div>
-      <form class="ask-form" id="askForm">
-        <div class="form-row"><label>问题标题<input name="title" maxlength="100" required placeholder="例如：如何为 RAG 应用选择向量数据库？" /></label></div>
-        <label>补充说明<textarea name="content" maxlength="400" required placeholder="说明你的使用场景、技术栈，以及你已尝试过的方案…"></textarea></label>
-        <div class="form-bottom"><label>话题<select name="topic"><option>人工智能</option><option>编程开发</option><option>数据库</option><option>系统设计</option></select></label><button class="button" type="submit">发布问题 <span>→</span></button></div>
-        <p class="form-message" id="formMessage" role="status"></p>
-      </form>
     </div>
   </section>
 
@@ -147,9 +135,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   document.querySelector('#topicFilters').addEventListener('click', (event) => { const button = event.target.closest('[data-topic]'); if (!button) return; activeTopic = button.dataset.topic; document.querySelectorAll('[data-topic]').forEach((item) => item.classList.toggle('active', item === button)); renderQuestions(); });
   document.querySelector('#resetFilters').addEventListener('click', () => { activeTopic = '全部'; searchText = ''; document.querySelector('#questionSearch').value = ''; document.querySelectorAll('[data-topic]').forEach((item) => item.classList.toggle('active', item.dataset.topic === '全部')); renderQuestions(); });
   list.addEventListener('click', (event) => { const button = event.target.closest('[data-action]'); if (!button) return; const question = getQuestion(button.dataset.id); if (!question) return; if (button.dataset.action === 'open') return openQuestion(question.id); if (button.dataset.action === 'like') question.likes += 1; if (button.dataset.action === 'favorite') question.favorites += 1; save(); renderQuestions(); });
-  document.querySelectorAll('[data-scroll-to]').forEach((button) => button.addEventListener('click', () => document.querySelector(`#${button.dataset.scrollTo}`).scrollIntoView({ behavior: 'smooth' })));
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-  document.querySelector('#askForm').addEventListener('submit', (event) => { event.preventDefault(); const form = event.currentTarget; const data = new FormData(form); const title = data.get('title').trim(); const body = data.get('content').trim(); if (!title || !body) return; questions.unshift({ id: `question-${Date.now()}`, topic: data.get('topic'), title, body, tags: ['新问题'], author: '你', time: '刚刚', likes: 0, favorites: 0, views: 0, answers: [] }); save(); form.reset(); document.querySelector('#formMessage').textContent = '问题已发布，期待社区的精彩回答。'; activeTopic = '全部'; renderQuestions(); document.querySelector('#questions').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   renderQuestions();
 </script>
