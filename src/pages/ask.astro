@@ -15,14 +15,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div><span>03</span><p><strong>聚焦问题</strong>一次只讨论一个具体、可回答的问题。</p></div>
         </div>
       </div>
-
       <form class="ask-page-form" id="newQuestionForm">
         <div class="form-heading"><div><p>NEW QUESTION</p><h2>发布你的问题</h2></div><span class="form-step">01 / 01</span></div>
         <label>问题标题<span class="field-hint">清晰、具体，不超过 100 字</span><input name="title" maxlength="100" required placeholder="例如：如何为 RAG 应用选择向量数据库？" /></label>
         <label>话题分类<select name="topic"><option>人工智能</option><option>编程开发</option><option>数据库</option><option>系统设计</option></select></label>
-        <label>问题详情<span class="field-hint">推荐包含背景、尝试过程和你期待的答案</span><textarea name="content" maxlength="800" required placeholder="描述一下你正在做什么、遇到了什么问题，以及你已经尝试过哪些方案…"></textarea></label>
-        <label>相关标签 <span class="field-hint">可选，用空格分隔，最多 3 个</span><input name="tags" maxlength="60" placeholder="例如：RAG 向量数据库 LLM" /></label>
-        <div class="publish-row"><p>发布即表示你愿意与社区一起讨论这个问题。</p><button class="button" type="submit">发布问题 <span>→</span></button></div>
+        <label>问题详情<span class="field-hint">推荐包含背景、尝试过程和你期待的答案</span><textarea name="body" minlength="10" maxlength="800" required placeholder="描述一下你正在做什么、遇到了什么问题，以及已经尝试过哪些方案…"></textarea></label>
+        <label>相关标签 <span class="field-hint">可选，用空格分隔，最多 3 个</span><input name="tags" maxlength="98" placeholder="例如：RAG 向量数据库 LLM" /></label>
+        <div class="publish-row"><p>发布前请先登录；帖子会直接写入数据库。</p><button class="button" type="submit">发布问题 <span>→</span></button></div>
         <p class="publish-message" id="publishMessage" role="status"></p>
       </form>
     </div>
@@ -30,22 +29,16 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script is:inline>
-  const storageKey = 'tech-qa-questions-v2';
   const form = document.querySelector('#newQuestionForm');
   const message = document.querySelector('#publishMessage');
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    const title = data.get('title').trim();
-    const body = data.get('content').trim();
-    if (!title || !body) return;
-    let questions = [];
-    try { questions = JSON.parse(localStorage.getItem(storageKey)) || []; } catch { questions = []; }
-    const tags = data.get('tags').trim().split(/\s+/).filter(Boolean).slice(0, 3);
-    questions.unshift({ id: `question-${Date.now()}`, topic: data.get('topic'), title, body, tags: tags.length ? tags : ['新问题'], author: '你', time: '刚刚', likes: 0, favorites: 0, views: 0, answers: [] });
-    localStorage.setItem(storageKey, JSON.stringify(questions));
-    form.reset();
-    message.textContent = '问题已发布，正在带你回到问题库。';
-    setTimeout(() => { window.location.href = '/#questions'; }, 900);
+    const payload = { title: data.get('title').trim(), body: data.get('body').trim(), topic: data.get('topic'), tags: data.get('tags').trim().split(/\s+/).filter(Boolean).slice(0, 3) };
+    const response = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const result = await response.json();
+    if (!response.ok) { message.innerHTML = response.status === 401 ? `${result.error} <a href="/auth">去登录或注册</a>` : (result.error || '发布失败。'); return; }
+    message.textContent = '问题已安全写入数据库，正在返回问题库…';
+    window.setTimeout(() => { window.location.href = '/#questions'; }, 700);
   });
 </script>

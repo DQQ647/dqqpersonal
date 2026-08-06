@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from 'astro:content';
 import ProjectPost from '../../layouts/ProjectPost.astro';
+
+export const prerender = true;
 import { contentSlug } from '../../utils/content';
 
 export async function getStaticPaths() {

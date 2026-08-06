@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="登录或注册" description="登录以发布问题、回答和参与互动。">
+  <section class="auth-page">
+    <div class="container auth-grid">
+      <div>
+        <p class="eyebrow">COMMUNITY ACCOUNT</p>
+        <h1>登录后参与<br /><span>真实的技术讨论。</span></h1>
+        <p class="hero-copy">密码仅以加盐哈希保存。浏览器只收到不可读的安全会话 Cookie，管理员权限始终在服务端验证。</p>
+      </div>
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist"><button type="button" class="active" data-auth-mode="login">登录</button><button type="button" data-auth-mode="register">注册</button></div>
+        <form id="authForm" class="auth-form">
+          <label class="register-only">昵称<input name="displayName" minlength="2" maxlength="64" autocomplete="name" /></label>
+          <label>邮箱<input name="email" type="email" maxlength="254" required autocomplete="email" /></label>
+          <label>密码<span class="field-hint">至少 12 位</span><input name="password" type="password" minlength="12" maxlength="128" required autocomplete="current-password" /></label>
+          <button class="button" type="submit" id="authSubmit">登录</button>
+          <p class="form-message" id="authMessage" role="status"></p>
+        </form>
+        <button class="logout-link" type="button" id="logoutButton" hidden>退出当前账户</button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  let mode = 'login';
+  const form = document.querySelector('#authForm');
+  const message = document.querySelector('#authMessage');
+  const submit = document.querySelector('#authSubmit');
+  const nameField = document.querySelector('.register-only');
+  const password = form.elements.password;
+  const logoutButton = document.querySelector('#logoutButton');
+  function setMode(nextMode) {
+    mode = nextMode;
+    document.querySelectorAll('[data-auth-mode]').forEach((button) => button.classList.toggle('active', button.dataset.authMode === mode));
+    nameField.hidden = mode !== 'register';
+    nameField.querySelector('input').required = mode === 'register';
+    password.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+    submit.textContent = mode === 'register' ? '创建账户' : '登录';
+    message.textContent = '';
+  }
+  document.querySelector('.auth-tabs').addEventListener('click', (event) => { const button = event.target.closest('[data-auth-mode]'); if (button) setMode(button.dataset.authMode); });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const payload = { email: data.get('email'), password: data.get('password'), displayName: data.get('displayName') };
+    const response = await fetch(`/api/auth/${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const result = await response.json();
+    if (!response.ok) { message.textContent = result.error || '操作失败，请稍后再试。'; return; }
+    message.textContent = `欢迎，${result.user.displayName}。正在返回社区…`;
+    window.setTimeout(() => { window.location.href = '/'; }, 500);
+  });
+  logoutButton.addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/'; });
+  fetch('/api/auth/session').then((response) => response.json()).then((result) => { if (result.user) { message.textContent = `当前登录：${result.user.displayName}${result.user.role === 'admin' ? '（管理员）' : ''}`; logoutButton.hidden = false; } });
+  setMode('login');
+</script>
