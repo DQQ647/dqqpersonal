@@ -82,6 +82,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     return posts.filter((post) => (activeTopic === '全部' || post.topic === activeTopic) && `${post.title} ${post.body} ${post.tags.join(' ')}`.toLowerCase().includes(term));
   }
 
+  function sortPosts() {
+    posts.sort((left, right) => right.views - left.views || right.favorites - left.favorites || right.likes - left.likes || right.answers - left.answers || new Date(right.createdAt) - new Date(left.createdAt));
+  }
+
   function renderPosts() {
     const visible = filteredPosts();
     resultInfo.textContent = `共 ${visible.length} 个问题 · 数据已从数据库读取`;
@@ -92,7 +96,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="question-meta"><span class="topic-tag">${escapeHtml(post.topic)}</span><span>${escapeHtml(post.author)}</span><span>·</span><span>${formatDate(post.createdAt)}</span></div>
           <button class="question-title" type="button" data-action="open" data-id="${post.id}">${escapeHtml(post.title)}</button>
           <p>${escapeHtml(post.body)}</p>
-          <div class="question-bottom"><div class="question-tags">${post.tags.map((tag) => `<span># ${escapeHtml(tag)}</span>`).join('')}</div><div class="metric-row"><button type="button" data-action="like" data-id="${post.id}" aria-label="点赞">♡ <b>${formatNumber(post.likes)}</b></button><button type="button" data-action="favorite" data-id="${post.id}" aria-label="收藏">♧ <b>${formatNumber(post.favorites)}</b></button><button type="button" data-action="open" data-id="${post.id}" aria-label="查看回答">◌ <b>${post.answers}</b></button>${currentUser?.role === 'admin' ? `<button class="delete-post" type="button" data-action="delete" data-id="${post.id}">删除</button>` : ''}</div></div>
+          <div class="question-bottom"><div class="question-tags">${post.tags.map((tag) => `<span># ${escapeHtml(tag)}</span>`).join('')}</div><div class="metric-row"><button type="button" data-action="open" data-id="${post.id}" aria-label="浏览量">◉ <b>${formatNumber(post.views)}</b></button><button type="button" data-action="favorite" data-id="${post.id}" aria-label="收藏">♧ <b>${formatNumber(post.favorites)}</b></button><button type="button" data-action="like" data-id="${post.id}" aria-label="点赞">♡ <b>${formatNumber(post.likes)}</b></button><button type="button" data-action="open" data-id="${post.id}" aria-label="查看回答">◌ <b>${post.answers}</b></button>${currentUser?.role === 'admin' ? `<button class="delete-post" type="button" data-action="delete" data-id="${post.id}">删除</button>` : ''}</div></div>
         </div>
       </article>`).join('') : '<div class="empty-state">没有找到相关问题。试试其他关键词，或提出一个新问题。</div>';
   }
@@ -103,6 +107,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || '加载失败');
       posts = payload.posts;
+      sortPosts();
       renderPosts();
     } catch (error) {
       resultInfo.textContent = '暂时无法加载讨论。请确认数据库已完成配置。';
@@ -111,7 +116,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   }
 
   function renderDialog(post) {
-    dialogContent.innerHTML = `<p class="dialog-topic">${escapeHtml(post.topic)}</p><h2>${escapeHtml(post.title)}</h2><p class="dialog-description">${escapeHtml(post.body)}</p><div class="dialog-metrics"><span>♡ ${formatNumber(post.likes)} 点赞</span><span>♧ ${formatNumber(post.favorites)} 收藏</span></div><div class="answer-list"><h3>${post.answers.length} 条回答</h3>${post.answers.length ? post.answers.map((answer) => `<article class="answer-item"><div class="answer-avatar">${escapeHtml(answer.author[0])}</div><div><strong>${escapeHtml(answer.author)}</strong><p>${escapeHtml(answer.body)}</p></div></article>`).join('') : '<p class="no-answer">暂时还没有回答，来写下第一个思路吧。</p>'}</div><form id="answerForm" class="answer-form"><label>写下你的回答<textarea name="answer" required maxlength="800" placeholder="分享你的思路、经验或可执行的方案…"></textarea></label><button class="button" type="submit">发布回答 <span>→</span></button><p class="form-message" id="answerMessage"></p></form>`;
+    dialogContent.innerHTML = `<p class="dialog-topic">${escapeHtml(post.topic)}</p><h2>${escapeHtml(post.title)}</h2><p class="dialog-description">${escapeHtml(post.body)}</p><div class="dialog-metrics"><span>◉ ${formatNumber(post.views)} 浏览</span><span>♧ ${formatNumber(post.favorites)} 收藏</span><span>♡ ${formatNumber(post.likes)} 点赞</span></div><div class="answer-list"><h3>${post.answers.length} 条回答</h3>${post.answers.length ? post.answers.map((answer) => `<article class="answer-item"><div class="answer-avatar">${escapeHtml(answer.author[0])}</div><div><strong>${escapeHtml(answer.author)}</strong><p>${escapeHtml(answer.body)}</p></div></article>`).join('') : '<p class="no-answer">暂时还没有回答，来写下第一个思路吧。</p>'}</div><form id="answerForm" class="answer-form"><label>写下你的回答<textarea name="answer" required maxlength="800" placeholder="分享你的思路、经验或可执行的方案…"></textarea></label><button class="button" type="submit">发布回答 <span>→</span></button><p class="form-message" id="answerMessage"></p></form>`;
     document.querySelector('#answerForm').addEventListener('submit', submitAnswer);
   }
 
@@ -120,6 +125,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const payload = await response.json();
     if (!response.ok) return window.alert(payload.error || '无法打开帖子。');
     selectedPost = payload.post;
+    posts = posts.map((post) => post.id === selectedPost.id ? { ...post, views: selectedPost.views, answers: selectedPost.answers.length, likes: selectedPost.likes, favorites: selectedPost.favorites } : post);
+    sortPosts();
+    renderPosts();
     renderDialog(selectedPost);
     dialog.showModal();
   }
@@ -133,7 +141,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     if (!response.ok) { message.textContent = payload.error || '发布失败。'; return; }
     selectedPost = payload.post;
     posts = posts.map((post) => post.id === selectedPost.id ? { ...post, answers: selectedPost.answers.length } : post);
-    renderPosts(); renderDialog(selectedPost);
+    sortPosts(); renderPosts(); renderDialog(selectedPost);
   }
 
   async function react(postId, type) {
@@ -141,7 +149,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const payload = await response.json();
     if (!response.ok) return window.alert(payload.error || '操作失败。');
     posts = posts.map((post) => post.id === postId ? { ...post, likes: payload.post.likes, favorites: payload.post.favorites } : post);
-    renderPosts();
+    sortPosts(); renderPosts();
   }
 
   async function removePost(postId) {

@@ -98,6 +98,7 @@ CREATE TABLE post_views (
 );
 
 CREATE INDEX post_views_post_created_idx ON post_views (post_id, created_at DESC);
+CREATE UNIQUE INDEX post_views_unique_visitor_idx ON post_views (post_id, viewer_hash);
 
 CREATE TABLE auth_sessions (
   id UUID PRIMARY KEY,

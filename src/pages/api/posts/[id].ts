@@ -1,14 +1,15 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { currentUser, isSameOrigin } from '../../../lib/auth';
-import { createAnswer, deletePost, getPost } from '../../../lib/db';
+import { currentUser, isSameOrigin, viewerHashForPost } from '../../../lib/auth';
+import { createAnswer, deletePost, getPost, recordPostView } from '../../../lib/db';
 
 const idSchema = z.string().uuid();
 const answerSchema = z.object({ body: z.string().trim().min(2).max(800) });
 
-export const GET: APIRoute = async ({ params }) => {
-  const postId = idSchema.safeParse(params.id);
+export const GET: APIRoute = async (context) => {
+  const postId = idSchema.safeParse(context.params.id);
   if (!postId.success) return Response.json({ error: '帖子编号无效。' }, { status: 400 });
+  await recordPostView(postId.data, viewerHashForPost(context, postId.data));
   const post = await getPost(postId.data);
   return post ? Response.json({ post }) : Response.json({ error: '帖子不存在。' }, { status: 404 });
 };

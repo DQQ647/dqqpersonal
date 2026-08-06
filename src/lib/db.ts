@@ -26,6 +26,7 @@ export type PostSummary = {
   answers: number;
   likes: number;
   favorites: number;
+  views: number;
 };
 
 function asNumber(value: unknown) {
@@ -44,6 +45,7 @@ function postFromRow(row: SqlRow): PostSummary {
     answers: asNumber(row.answer_count),
     likes: asNumber(row.like_count),
     favorites: asNumber(row.favorite_count),
+    views: asNumber(row.view_count),
   };
 }
 
@@ -65,7 +67,8 @@ export async function listPosts(topic?: string, search?: string) {
       COALESCE(array_agg(DISTINCT tg.name) FILTER (WHERE tg.name IS NOT NULL), ARRAY[]::VARCHAR[]) AS tags,
       (SELECT COUNT(*) FROM answers a WHERE a.post_id = p.id) AS answer_count,
       (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'like') AS like_count,
-      (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'favorite') AS favorite_count
+      (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'favorite') AS favorite_count,
+      (SELECT COUNT(*) FROM post_views v WHERE v.post_id = p.id) AS view_count
      FROM posts p
      JOIN users u ON u.id = p.author_id
      JOIN topics tp ON tp.id = p.topic_id
@@ -73,7 +76,7 @@ export async function listPosts(topic?: string, search?: string) {
      LEFT JOIN tags tg ON tg.id = pt.tag_id
      WHERE ${where.join(' AND ')}
      GROUP BY p.id, tp.name, u.display_name
-     ORDER BY p.created_at DESC`,
+     ORDER BY view_count DESC, favorite_count DESC, like_count DESC, answer_count DESC, p.created_at DESC`,
     params,
   );
   return (rows as SqlRow[]).map(postFromRow);
@@ -86,7 +89,8 @@ export async function getPost(postId: string) {
       COALESCE(array_agg(DISTINCT tg.name) FILTER (WHERE tg.name IS NOT NULL), ARRAY[]::VARCHAR[]) AS tags,
       (SELECT COUNT(*) FROM answers a WHERE a.post_id = p.id) AS answer_count,
       (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'like') AS like_count,
-      (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'favorite') AS favorite_count
+      (SELECT COUNT(*) FROM post_reactions r WHERE r.post_id = p.id AND r.reaction_type = 'favorite') AS favorite_count,
+      (SELECT COUNT(*) FROM post_views v WHERE v.post_id = p.id) AS view_count
      FROM posts p
      JOIN users u ON u.id = p.author_id
      JOIN topics tp ON tp.id = p.topic_id
@@ -113,6 +117,16 @@ export async function getPost(postId: string) {
       createdAt: new Date(String(answer.created_at)).toISOString(),
     })),
   };
+}
+
+export async function recordPostView(postId: string, viewerHash: string) {
+  await sql()(
+    `INSERT INTO post_views (id, post_id, viewer_hash)
+     SELECT $1, $2, $3
+     WHERE EXISTS (SELECT 1 FROM posts WHERE id = $2 AND status = 'published')
+       AND NOT EXISTS (SELECT 1 FROM post_views WHERE post_id = $2 AND viewer_hash = $3)`,
+    [crypto.randomUUID(), postId, viewerHash],
+  );
 }
 
 export async function createPost(input: { authorId: string; topic: string; title: string; body: string; tags: string[] }) {

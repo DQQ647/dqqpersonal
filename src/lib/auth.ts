@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createSession, deleteSession, getSessionUser, type SessionUser } from './db';
 
 const SESSION_COOKIE = 'tech_qa_session';
+const VIEWER_COOKIE = 'tech_qa_viewer';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
 function hashToken(token: string) {
@@ -31,6 +32,21 @@ export async function endSession(context: APIContext) {
   const token = context.cookies.get(SESSION_COOKIE)?.value;
   if (token) await deleteSession(hashToken(token));
   context.cookies.delete(SESSION_COOKIE, { path: '/' });
+}
+
+export function viewerHashForPost(context: APIContext, postId: string) {
+  let visitorToken = context.cookies.get(VIEWER_COOKIE)?.value;
+  if (!visitorToken) {
+    visitorToken = randomBytes(24).toString('base64url');
+    context.cookies.set(VIEWER_COOKIE, visitorToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: import.meta.env.PROD,
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+  return hashToken(`view:${postId}:${visitorToken}`);
 }
 
 export function isSameOrigin(request: Request) {
