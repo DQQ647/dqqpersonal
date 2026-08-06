@@ -35,5 +35,11 @@ export async function endSession(context: APIContext) {
 
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get('origin');
-  return Boolean(origin && origin === new URL(request.url).origin);
+  if (!origin) return false;
+
+  // Vercel may run a function behind a deployment alias while the browser uses
+  // the stable production domain. Keep the check strict, but include the
+  // configured public site origin instead of trusting every *.vercel.app host.
+  const trustedOrigins = new Set([new URL(request.url).origin, import.meta.env.SITE].filter(Boolean));
+  return trustedOrigins.has(origin);
 }
